@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { VIEWS } from '../lib/tasks'
 
 const ICONS = {
@@ -7,55 +8,111 @@ const ICONS = {
   completed: 'M5 12l4 4L19 6',
 }
 
+// How long the menu waits before closing once the mouse leaves it. Long enough that
+// brushing past the edge doesn't snap it shut, short enough to feel responsive.
+const CLOSE_DELAY = 250
+
 export default function Sidebar({ view, counts, onChange, theme, onToggleTheme }) {
+  const [open, setOpen] = useState(false)
+  const closeTimer = useRef(null)
+  const ref = useRef(null)
+
+  function openNow() {
+    clearTimeout(closeTimer.current)
+    setOpen(true)
+  }
+
+  function closeSoon() {
+    clearTimeout(closeTimer.current)
+    closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY)
+  }
+
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  // Esc or a tap outside closes it (for keyboard and touch, where there's no hover)
+  useEffect(() => {
+    if (!open) return undefined
+    function onKey(e) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    function onPointer(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointer)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
   return (
-    <aside className="sidebar">
+    <aside
+      ref={ref}
+      className={`sidebar ${open ? 'sidebar--open' : ''}`}
+      onMouseEnter={openNow}
+      onMouseLeave={closeSoon}
+      onFocus={openNow}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) closeSoon()
+      }}
+    >
       <div className="brand">
-        <span className="brand__logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
+        <button
+          type="button"
+          className="brand__logo"
+          aria-label="Menu"
+          aria-expanded={open}
+          onClick={openNow}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 12.5l4 4 8-9" />
           </svg>
-        </span>
+          {counts.today > 0 && <span className="brand__badge">{counts.today}</span>}
+        </button>
         <span className="brand__name">Tasks</span>
       </div>
 
-      <nav className="views" aria-label="Views">
-        {VIEWS.map((v, i) => (
-          <button
-            key={v.id}
-            type="button"
-            className={`view ${view === v.id ? 'view--active' : ''}`}
-            aria-current={view === v.id ? 'page' : undefined}
-            onClick={() => onChange(v.id)}
-            title={`${v.label} (${i + 1})`}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={ICONS[v.id]} />
-            </svg>
-            <span className="view__label">{v.label}</span>
-            {v.id !== 'completed' && counts[v.id] > 0 && <span className="view__count">{counts[v.id]}</span>}
-          </button>
-        ))}
-      </nav>
+      <div className="sidebar__panel">
+        <nav className="views" aria-label="Views">
+          {VIEWS.map((v, i) => (
+            <button
+              key={v.id}
+              type="button"
+              className={`view ${view === v.id ? 'view--active' : ''}`}
+              aria-current={view === v.id ? 'page' : undefined}
+              onClick={() => onChange(v.id)}
+              title={`${v.label} (${i + 1})`}
+              style={{ '--i': i }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={ICONS[v.id]} />
+              </svg>
+              <span className="view__label">{v.label}</span>
+              {v.id !== 'completed' && counts[v.id] > 0 && <span className="view__count">{counts[v.id]}</span>}
+            </button>
+          ))}
+        </nav>
 
-      <div className="sidebar__footer">
-        <button type="button" className="theme-toggle" onClick={onToggleTheme}>
-          {theme === 'dark' ? '☀︎ Light mode' : '☾ Dark mode'}
-        </button>
-        <dl className="shortcuts">
-          <div>
-            <dt>n</dt>
-            <dd>new task</dd>
-          </div>
-          <div>
-            <dt>/</dt>
-            <dd>search</dd>
-          </div>
-          <div>
-            <dt>1–4</dt>
-            <dd>switch view</dd>
-          </div>
-        </dl>
+        <div className="sidebar__footer">
+          <button type="button" className="theme-toggle" onClick={onToggleTheme}>
+            {theme === 'dark' ? '☀︎ Light mode' : '☾ Dark mode'}
+          </button>
+          <dl className="shortcuts">
+            <div>
+              <dt>n</dt>
+              <dd>new task</dd>
+            </div>
+            <div>
+              <dt>/</dt>
+              <dd>search</dd>
+            </div>
+            <div>
+              <dt>1–4</dt>
+              <dd>switch view</dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </aside>
   )
