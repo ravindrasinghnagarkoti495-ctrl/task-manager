@@ -1,0 +1,129 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { today } from './lib/dates'
+import { createTask } from './lib/tasks'
+
+function list() {
+  return screen.queryByRole('list')
+}
+
+function titles() {
+  const ul = list()
+  return ul ? within(ul).getAllByRole('listitem').map((li) => li.querySelector('.task__title')?.textContent) : []
+}
+
+beforeEach(() => {
+  localStorage.clear()
+})
+
+describe('App', () => {
+  it('adds a task to today when typed in the Today view', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.type(screen.getByLabelText('New task'), 'Write the README{Enter}')
+
+    expect(titles()).toEqual(['Write the README'])
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+  })
+
+  it('uses quick-add syntax for priority and date', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /all tasks/i }))
+
+    await user.type(screen.getByLabelText('New task'), 'Pay rent !high @tomorrow{Enter}')
+
+    const item = screen.getByText('Pay rent').closest('li')
+    expect(within(item).getByRole('button', { name: /priority: high/i })).toBeInTheDocument()
+    expect(item).toHaveTextContent('Tomorrow')
+  })
+
+  it('completing a task updates progress and moves it to Completed', async () => {
+    const user = userEvent.setup()
+    const seed = [createTask({ title: 'Ship it', due: today() })]
+    render(<App seed={seed} />)
+
+    await user.click(screen.getByLabelText('Mark "Ship it" as done'))
+    expect(screen.getByText(/all done for today/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /completed/i }))
+    expect(titles()).toEqual(['Ship it'])
+  })
+
+  it('edits a task with double-click', async () => {
+    const user = userEvent.setup()
+    render(<App seed={[createTask({ title: 'Old title', due: today() })]} />)
+
+    await user.dblClick(screen.getByText('Old title'))
+    const input = screen.getByLabelText('Edit task')
+    await user.clear(input)
+    await user.type(input, 'New title{Enter}')
+
+    expect(titles()).toEqual(['New title'])
+  })
+
+  it('searches tasks', async () => {
+    const user = userEvent.setup()
+    const seed = ['Buy milk', 'Book flights', 'Call mum'].map((title) => createTask({ title }))
+    render(<App seed={seed} />)
+    await user.click(screen.getByRole('button', { name: /all tasks/i }))
+
+    await user.type(screen.getByLabelText('Search tasks'), 'b')
+    expect(titles()).toEqual(['Buy milk', 'Book flights'])
+
+    await user.type(screen.getByLabelText('Search tasks'), 'xyz')
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+  })
+
+  it('saves tasks between visits', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await user.type(screen.getByLabelText('New task'), 'Remember me{Enter}')
+    unmount()
+
+    render(<App />)
+    expect(titles()).toEqual(['Remember me'])
+  })
+
+  it('switches views with number keys and focuses the input with n', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.keyboard('2')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Upcoming')
+
+    await user.keyboard('n')
+    expect(screen.getByLabelText('New task')).toHaveFocus()
+  })
+})
+
+describe('deleting', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('can be undone, and the undo goes away after a few seconds', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const seed = ['one', 'two', 'three'].map((title) => createTask({ title, due: today() }))
+    render(<App seed={seed} />)
+
+    await user.click(screen.getByLabelText('Delete "two"'))
+    expect(titles()).toEqual(['one', 'three'])
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(titles()).toEqual(['one', 'two', 'three'])
+
+    await user.click(screen.getByLabelText('Delete "one"'))
+    act(() => {
+      vi.advanceTimersByTime(6000)
+    })
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+})
