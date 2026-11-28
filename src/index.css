@@ -479,6 +479,34 @@ h1 {
   letter-spacing: -0.01em;
 }
 
+.progress__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress__icon {
+  width: 26px;
+  height: 26px;
+  fill: var(--sage);
+  stroke: var(--sage-deep);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+:root[data-theme='dark'] .progress__icon {
+  fill: #d3e0c6;
+  stroke: none;
+}
+
+@keyframes twinkle {
+  50% {
+    transform: scale(1.12) rotate(8deg);
+    opacity: 0.85;
+  }
+}
+
 .progress__sub {
   color: var(--muted);
   font-size: 13.5px;

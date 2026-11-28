@@ -52,7 +52,16 @@ function Progress({ done, total }) {
         <span className="ring__pct">{Math.round(pct * 100)}%</span>
       </div>
       <div className="progress__info">
-        <span className="progress__title">{finished ? 'All done for today 🎉' : 'Keep going'}</span>
+        <span className="progress__title">
+          {finished ? 'All done for today' : 'Keep going'}
+          {finished && (
+            <svg className="progress__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" />
+              <path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+              <path d="M5.5 15l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+            </svg>
+          )}
+        </span>
         <span className="progress__sub">
           {done} of {total} tasks done
         </span>
