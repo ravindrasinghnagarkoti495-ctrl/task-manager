@@ -133,6 +133,43 @@ describe('deleting', () => {
   })
 })
 
+describe('editing details', () => {
+  it('changes priority, date and time from the chip menus', async () => {
+    const user = userEvent.setup()
+    render(<App seed={[quietTask({ title: 'Plan trip', due: today() })]} />)
+    const item = () => screen.getByText('Plan trip').closest('li')
+
+    await user.click(within(item()).getByRole('button', { name: /priority: medium/i }))
+    await user.click(screen.getByRole('menuitemradio', { name: /low/i }))
+    expect(within(item()).getByRole('button', { name: /priority: low/i })).toBeInTheDocument()
+
+    await user.click(within(item()).getByRole('button', { name: /reminder time: none/i }))
+    await user.click(screen.getByRole('menuitemradio', { name: '6 pm' }))
+    expect(within(item()).getByRole('button', { name: /reminder time: 6 pm/i })).toBeInTheDocument()
+
+    await user.click(within(item()).getByRole('button', { name: /due date: today/i }))
+    await user.click(screen.getByRole('menuitemradio', { name: /tomorrow/i }))
+    // moved to tomorrow, so it leaves the Today list
+    expect(screen.queryByText('Plan trip')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /upcoming/i }))
+    expect(within(item()).getByRole('button', { name: /due date: tomorrow/i })).toBeInTheDocument()
+  })
+
+  it('closes the menu with Escape or a click outside', async () => {
+    const user = userEvent.setup()
+    render(<App seed={[quietTask({ title: 'Plan trip', due: today() })]} />)
+
+    await user.click(screen.getByRole('button', { name: /priority: medium/i }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /priority: medium/i }))
+    await user.click(screen.getByRole('heading', { level: 1 }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+})
+
 describe('reminders', () => {
   function minutesAgo(n) {
     const d = new Date(Date.now() - n * 60000)

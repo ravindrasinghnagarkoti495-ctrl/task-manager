@@ -18,7 +18,7 @@ coming up, and a fast way to add things without clicking through date pickers.
 - **quick add.** Type `Pay rent !high @friday @6pm` and it becomes a high-priority task due Friday at 6 pm
 - **reminders.** When a task's time comes and it's still not done, you hear a soft chime, get a
   system notification and see an alert with **Mark done** / **Snooze 10 min**
-- double-click a task to rename it, click the priority or date chip to change them
+- double-click a task to rename it; click its priority, date or time chip for a small menu to change them
 - drag tasks to reorder them
 - delete with **undo** (5 seconds)
 - search
@@ -53,7 +53,8 @@ Tasks added while you're in **Today** are due today by default, and tasks added 
 ## Reminders
 
 1. Click **Turn on reminders** at the top and allow notifications when the browser asks.
-2. Give a task a time, either while typing (`@6pm`) or by clicking the 🔔 **Add time** chip on it.
+2. Give a task a time, either while typing (`@6pm`) or by clicking the 🔔 **Add time** chip on it
+   and picking 9 am / 12 pm / 6 pm / 9 pm or a custom time.
    A task with only a date reminds you at 9 am that day.
 3. When the time comes and the task isn't done, three things happen: a soft chime plays, a
    system notification pops up (even if the tab is in the background), and an alert card shows

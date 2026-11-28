@@ -801,7 +801,6 @@ h1 {
   align-items: flex-start;
   gap: 14px;
   padding: 16px 14px 16px 22px;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -846,6 +845,155 @@ h1 {
 
 .task[draggable='true'] {
   cursor: grab;
+}
+
+/* keep an open menu above the cards below it */
+.task--menu-open {
+  z-index: 10;
+}
+
+.chip-wrap {
+  position: relative;
+}
+
+.chip__chevron {
+  width: 11px;
+  height: 11px;
+  margin-right: -3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.chip--button {
+  cursor: pointer;
+}
+
+.task:hover .chip__chevron,
+.chip--button[aria-expanded='true'] .chip__chevron {
+  opacity: 0.7;
+}
+
+.chip--button[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--sage);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+  animation: menu-in 0.18s var(--ease) both;
+  cursor: default;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.menu__item--muted {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 9px 9px;
+  color: var(--muted);
+}
+
+.menu__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.menu__dot--high {
+  background: var(--high);
+}
+
+.menu__dot--medium {
+  background: var(--sage-deep);
+}
+
+.menu__dot--low {
+  background: var(--low);
+}
+
+.menu__hint {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.menu__tick {
+  margin-left: auto;
+  color: var(--sage-deep);
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .menu__tick {
+  color: var(--accent);
+}
+
+.menu__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.menu__field span {
+  white-space: nowrap;
+}
+
+.menu__field input {
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.menu__field input:focus {
+  outline: none;
+  border-color: var(--sage);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 
 .task--dragging {
@@ -1053,13 +1201,6 @@ h1 {
   position: relative;
   background: transparent;
   border: 1px solid var(--line-strong);
-  cursor: pointer;
-}
-
-.chip--date input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
   cursor: pointer;
 }
 

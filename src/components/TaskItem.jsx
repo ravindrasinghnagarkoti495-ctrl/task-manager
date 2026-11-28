@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatDue } from '../lib/dates'
+import { addDays, formatDue } from '../lib/dates'
 import { formatTime } from '../lib/reminders'
 import { BellIcon } from './Reminders'
 
-const PRIORITIES = ['low', 'medium', 'high']
+const PRIORITIES = [
+  { id: 'high', label: 'High' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'low', label: 'Low' },
+]
+
+const QUICK_TIMES = ['09:00', '12:00', '18:00', '21:00']
+
+function Chevron() {
+  return (
+    <svg className="chip__chevron" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 10l5 5 5-5" />
+    </svg>
+  )
+}
 
 export default function TaskItem({
   task,
@@ -19,11 +33,31 @@ export default function TaskItem({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(task.title)
+  // which little menu is open under the chips: 'priority' | 'date' | 'time' | null
+  const [menu, setMenu] = useState(null)
   const inputRef = useRef(null)
+  const metaRef = useRef(null)
 
   useEffect(() => {
     if (editing) inputRef.current?.select()
   }, [editing])
+
+  // close the menu on Esc or a click anywhere else
+  useEffect(() => {
+    if (!menu) return undefined
+    function onKey(e) {
+      if (e.key === 'Escape') setMenu(null)
+    }
+    function onPointer(e) {
+      if (!metaRef.current?.contains(e.target)) setMenu(null)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointer)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointer)
+    }
+  }, [menu])
 
   function save() {
     const title = draft.trim()
@@ -32,19 +66,25 @@ export default function TaskItem({
     setEditing(false)
   }
 
-  function cyclePriority() {
-    const next = PRIORITIES[(PRIORITIES.indexOf(task.priority) + 1) % PRIORITIES.length]
-    onUpdate({ priority: next })
+  function toggleMenu(name) {
+    setMenu((current) => (current === name ? null : name))
+  }
+
+  function choose(changes) {
+    onUpdate(changes)
+    setMenu(null)
   }
 
   const overdue = !task.done && task.due && task.due < todayIso
-  const classes = ['task', task.done && 'task--done', dragging && 'task--dragging'].filter(Boolean).join(' ')
+  const classes = ['task', task.done && 'task--done', dragging && 'task--dragging', menu && 'task--menu-open']
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <li
       className={classes}
       data-priority={task.priority}
-      draggable={draggable && !editing}
+      draggable={draggable && !editing && !menu}
       onDragStart={onDragStart}
       onDragEnter={onDragEnter}
       onDragOver={(e) => draggable && e.preventDefault()}
@@ -78,36 +118,145 @@ export default function TaskItem({
           </span>
         )}
 
-        <div className="task__meta">
-          <button
-            type="button"
-            className={`chip chip--${task.priority} chip--button`}
-            onClick={cyclePriority}
-            aria-label={`Priority: ${task.priority}. Click to change`}
-            title="Change priority"
-          >
-            {task.priority}
-          </button>
-          <label className={`chip chip--date ${overdue ? 'chip--overdue' : ''}`}>
-            {task.due ? formatDue(task.due) : 'No date'}
-            <input
-              type="date"
-              value={task.due ?? ''}
-              aria-label="Due date"
-              onChange={(e) => onUpdate({ due: e.target.value || null })}
-            />
-          </label>
+        <div className="task__meta" ref={metaRef}>
+          {/* priority */}
+          <div className="chip-wrap">
+            <button
+              type="button"
+              className={`chip chip--${task.priority} chip--button`}
+              onClick={() => toggleMenu('priority')}
+              aria-label={`Priority: ${task.priority}. Click to change`}
+              aria-expanded={menu === 'priority'}
+            >
+              {task.priority}
+              <Chevron />
+            </button>
+            {menu === 'priority' && (
+              <div className="menu" role="menu" aria-label="Priority">
+                {PRIORITIES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={task.priority === p.id}
+                    className="menu__item"
+                    onClick={() => choose({ priority: p.id })}
+                  >
+                    <span className={`menu__dot menu__dot--${p.id}`} />
+                    {p.label}
+                    {task.priority === p.id && <span className="menu__tick">✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* date */}
+          <div className="chip-wrap">
+            <button
+              type="button"
+              className={`chip chip--date chip--button ${overdue ? 'chip--overdue' : ''} ${task.due ? '' : 'chip--empty'}`}
+              onClick={() => toggleMenu('date')}
+              aria-label={`Due date: ${task.due ? formatDue(task.due) : 'none'}. Click to change`}
+              aria-expanded={menu === 'date'}
+            >
+              {task.due ? formatDue(task.due) : 'Add date'}
+              <Chevron />
+            </button>
+            {menu === 'date' && (
+              <div className="menu" role="menu" aria-label="Due date">
+                {[
+                  ['Today', todayIso],
+                  ['Tomorrow', addDays(todayIso, 1)],
+                  ['Next week', addDays(todayIso, 7)],
+                ].map(([label, value]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={task.due === value}
+                    className="menu__item"
+                    onClick={() => choose({ due: value })}
+                  >
+                    {label}
+                    <span className="menu__hint">{formatDue(value).replace(/^(Today|Tomorrow)$/, '')}</span>
+                    {task.due === value && <span className="menu__tick">✓</span>}
+                  </button>
+                ))}
+                <label className="menu__field">
+                  <span>Pick a date</span>
+                  <input
+                    type="date"
+                    value={task.due ?? ''}
+                    aria-label="Pick a due date"
+                    onChange={(e) => e.target.value && choose({ due: e.target.value })}
+                  />
+                </label>
+                {task.due && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu__item menu__item--muted"
+                    onClick={() => choose({ due: null, time: null })}
+                  >
+                    No date
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* time / reminder */}
           {task.due && !task.done && (
-            <label className={`chip chip--date chip--time ${task.time ? '' : 'chip--empty'}`}>
-              <BellIcon />
-              {task.time ? formatTime(task.time) : 'Add time'}
-              <input
-                type="time"
-                value={task.time ?? ''}
-                aria-label="Reminder time"
-                onChange={(e) => onUpdate({ time: e.target.value || null })}
-              />
-            </label>
+            <div className="chip-wrap">
+              <button
+                type="button"
+                className={`chip chip--date chip--time chip--button ${task.time ? '' : 'chip--empty'}`}
+                onClick={() => toggleMenu('time')}
+                aria-label={`Reminder time: ${task.time ? formatTime(task.time) : 'none'}. Click to change`}
+                aria-expanded={menu === 'time'}
+              >
+                <BellIcon />
+                {task.time ? formatTime(task.time) : 'Add time'}
+                <Chevron />
+              </button>
+              {menu === 'time' && (
+                <div className="menu" role="menu" aria-label="Reminder time">
+                  {QUICK_TIMES.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={task.time === value}
+                      className="menu__item"
+                      onClick={() => choose({ time: value })}
+                    >
+                      {formatTime(value)}
+                      {task.time === value && <span className="menu__tick">✓</span>}
+                    </button>
+                  ))}
+                  <label className="menu__field">
+                    <span>Custom</span>
+                    <input
+                      type="time"
+                      value={task.time ?? ''}
+                      aria-label="Pick a reminder time"
+                      onChange={(e) => e.target.value && onUpdate({ time: e.target.value })}
+                    />
+                  </label>
+                  {task.time && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="menu__item menu__item--muted"
+                      onClick={() => choose({ time: null })}
+                    >
+                      Remove time
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
