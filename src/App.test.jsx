@@ -5,6 +5,11 @@ import App from './App'
 import { today } from './lib/dates'
 import { createTask } from './lib/tasks'
 
+// Tasks due today would otherwise ring their 9am reminder as soon as the app renders.
+function quietTask(fields) {
+  return { ...createTask(fields), remindedAt: new Date().toISOString() }
+}
+
 function list() {
   return screen.queryByRole('list')
 }
@@ -43,7 +48,7 @@ describe('App', () => {
 
   it('completing a task updates progress and moves it to Completed', async () => {
     const user = userEvent.setup()
-    const seed = [createTask({ title: 'Ship it', due: today() })]
+    const seed = [quietTask({ title: 'Ship it', due: today() })]
     render(<App seed={seed} />)
 
     await user.click(screen.getByLabelText('Mark "Ship it" as done'))
@@ -55,7 +60,7 @@ describe('App', () => {
 
   it('edits a task with double-click', async () => {
     const user = userEvent.setup()
-    render(<App seed={[createTask({ title: 'Old title', due: today() })]} />)
+    render(<App seed={[quietTask({ title: 'Old title', due: today() })]} />)
 
     await user.dblClick(screen.getByText('Old title'))
     const input = screen.getByLabelText('Edit task')
@@ -111,7 +116,7 @@ describe('deleting', () => {
 
   it('can be undone, and the undo goes away after a few seconds', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const seed = ['one', 'two', 'three'].map((title) => createTask({ title, due: today() }))
+    const seed = ['one', 'two', 'three'].map((title) => quietTask({ title, due: today() }))
     render(<App seed={seed} />)
 
     await user.click(screen.getByLabelText('Delete "two"'))
@@ -125,5 +130,53 @@ describe('deleting', () => {
       vi.advanceTimersByTime(6000)
     })
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+})
+
+describe('reminders', () => {
+  function minutesAgo(n) {
+    const d = new Date(Date.now() - n * 60000)
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  }
+
+  it('shows an alert for a pending task whose time has come, and can snooze it', async () => {
+    const user = userEvent.setup()
+    // skip around midnight, when "a minute ago" would be yesterday
+    if (new Date().getHours() === 0 && new Date().getMinutes() < 2) return
+    const seed = [createTask({ title: 'Call the bank', due: today(), time: minutesAgo(1) })]
+    render(<App seed={seed} />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Call the bank')
+    expect(alert).toHaveTextContent('still pending')
+
+    await user.click(within(alert).getByRole('button', { name: 'Snooze 10 min' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    const saved = JSON.parse(localStorage.getItem('task-manager:tasks'))[0]
+    expect(new Date(saved.snoozeUntil).getTime()).toBeGreaterThan(Date.now() + 9 * 60000)
+  })
+
+  it('marking done from the alert completes the task', async () => {
+    const user = userEvent.setup()
+    if (new Date().getHours() === 0 && new Date().getMinutes() < 2) return
+    render(<App seed={[createTask({ title: 'Pay rent', due: today(), time: minutesAgo(1) })]} />)
+
+    const alert = await screen.findByRole('alert')
+    await user.click(within(alert).getByRole('button', { name: 'Mark done' }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Mark "Pay rent" as done')).toBeChecked()
+  })
+
+  it('does not ring for tasks that are done or in the future', () => {
+    const later = new Date(Date.now() + 60 * 60000)
+    const seed = [
+      { ...createTask({ title: 'Finished', due: today(), time: minutesAgo(1) }), done: true },
+      createTask({ title: 'Later', due: today(), time: `${String(later.getHours()).padStart(2, '0')}:00` }),
+    ]
+    if (later.getDate() !== new Date().getDate()) return
+    render(<App seed={seed} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

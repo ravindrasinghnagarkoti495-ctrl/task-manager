@@ -11,7 +11,7 @@ function sampleTasks() {
   const t = today()
   const done = (task) => ({ ...task, done: true, completedAt: new Date().toISOString() })
   return [
-    createTask({ title: 'Deploy to staging', priority: 'high', due: t }),
+    createTask({ title: 'Deploy to staging', priority: 'high', due: t, time: '18:00' }),
     done(createTask({ title: 'Write unit tests', due: t })),
     done(createTask({ title: 'Fix dashboard layout', due: t })),
     done(createTask({ title: 'Review API endpoints', priority: 'high', due: t })),
@@ -19,6 +19,12 @@ function sampleTasks() {
     createTask({ title: 'Read chapter 5 of DDIA', priority: 'low', due: addDays(t, 1) }),
     createTask({ title: 'Renew gym membership', priority: 'low' }),
   ]
+}
+
+// The service worker is what lets reminders show as real notifications on phones,
+// and makes the app installable.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
 }
 
 createRoot(document.getElementById('root')).render(

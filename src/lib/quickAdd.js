@@ -1,8 +1,8 @@
 import { addDays, today } from './dates'
 
 // Lets you type everything in one line:
-//   "Pay rent !high @tomorrow"  ->  { title: 'Pay rent', priority: 'high', due: <tomorrow> }
-// Words starting with ! set the priority, words starting with @ set the due date.
+//   "Pay rent !high @tomorrow @6pm"  ->  { title: 'Pay rent', priority: 'high', due: <tomorrow>, time: '18:00' }
+// Words starting with ! set the priority, words starting with @ set the due date or time.
 
 const PRIORITIES = {
   '!high': 'high',
@@ -32,9 +32,25 @@ function parseDate(word, now) {
   return null
 }
 
+// "5pm", "5:30pm", "17:30", "9am". A bare number like "@5" is ambiguous, so it needs
+// either am/pm or a colon.
+function parseTime(word) {
+  const match = /^(\d{1,2})(?::(\d{2}))?(am|pm)?$/.exec(word)
+  if (!match || (!match[2] && !match[3])) return null
+  let hour = Number(match[1])
+  const minute = Number(match[2] ?? 0)
+  if (match[3]) {
+    if (hour < 1 || hour > 12) return null
+    hour = (hour % 12) + (match[3] === 'pm' ? 12 : 0)
+  }
+  if (hour > 23 || minute > 59) return null
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
 export function parseQuickAdd(text, now = new Date()) {
   let priority = 'medium'
   let due = null
+  let time = null
   const words = []
 
   for (const word of text.trim().split(/\s+/)) {
@@ -49,9 +65,21 @@ export function parseQuickAdd(text, now = new Date()) {
         due = date
         continue
       }
+      const clock = parseTime(lower.slice(1))
+      if (clock) {
+        time = clock
+        continue
+      }
     }
     if (word) words.push(word)
   }
 
-  return { title: words.join(' '), priority, due }
+  // a time without a date means the next time that clock time comes around
+  if (time && !due) {
+    const [h, m] = time.split(':').map(Number)
+    const passed = h * 60 + m <= now.getHours() * 60 + now.getMinutes()
+    due = passed ? addDays(today(now), 1) : today(now)
+  }
+
+  return { title: words.join(' '), priority, due, time }
 }

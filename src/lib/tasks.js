@@ -9,15 +9,18 @@ function newId() {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-export function createTask({ title, priority = 'medium', due = null }, now = new Date()) {
+export function createTask({ title, priority = 'medium', due = null, time = null }, now = new Date()) {
   return {
     id: newId(),
     title: title.trim(),
     priority,
     due,
+    time,
     done: false,
     createdAt: now.toISOString(),
     completedAt: null,
+    remindedAt: null,
+    snoozeUntil: null,
   }
 }
 
@@ -33,8 +36,25 @@ export function tasksReducer(tasks, action) {
           : t,
       )
 
-    case 'update':
-      return tasks.map((t) => (t.id === action.id ? { ...t, ...action.changes } : t))
+    case 'update': {
+      // a new date or time means a new reminder
+      const reschedule = 'due' in action.changes || 'time' in action.changes
+      return tasks.map((t) =>
+        t.id === action.id
+          ? { ...t, ...action.changes, ...(reschedule ? { remindedAt: null, snoozeUntil: null } : {}) }
+          : t,
+      )
+    }
+
+    case 'reminded': {
+      const at = (action.now ?? new Date()).toISOString()
+      return tasks.map((t) => (action.ids.includes(t.id) ? { ...t, remindedAt: at } : t))
+    }
+
+    case 'snooze':
+      return tasks.map((t) =>
+        t.id === action.id ? { ...t, snoozeUntil: action.until.toISOString(), remindedAt: null } : t,
+      )
 
     case 'remove':
       return tasks.filter((t) => t.id !== action.id)

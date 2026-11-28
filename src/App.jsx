@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { ReminderAlerts, ReminderToggle } from './components/Reminders'
 import Sidebar from './components/Sidebar'
 import TaskInput from './components/TaskInput'
 import TaskItem from './components/TaskItem'
 import { usePersistentReducer } from './hooks/usePersistentReducer'
+import { useReminders } from './hooks/useReminders'
 import { useTheme } from './hooks/useTheme'
 import { addDays, formatLongDate, today } from './lib/dates'
 import { VIEWS, countByView, createTask, selectTasks, tasksReducer, todayProgress } from './lib/tasks'
@@ -80,6 +82,7 @@ export default function App({ seed = [], storageKey = 'task-manager:tasks' }) {
   const [deleted, setDeleted] = useState(null)
   const [draggingId, setDraggingId] = useState(null)
   const [theme, toggleTheme] = useTheme()
+  const reminders = useReminders(tasks, dispatch)
   const inputRef = useRef(null)
   const searchRef = useRef(null)
 
@@ -151,15 +154,18 @@ export default function App({ seed = [], storageKey = 'task-manager:tasks' }) {
             <h1>{viewLabel}</h1>
             <p className="subtitle">{subtitle(view, openCount)}</p>
           </div>
-          <input
-            ref={searchRef}
-            className="search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tasks"
-            aria-label="Search tasks"
-          />
+          <div className="header__tools">
+            <ReminderToggle permission={reminders.permission} onEnable={reminders.enable} />
+            <input
+              ref={searchRef}
+              className="search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tasks"
+              aria-label="Search tasks"
+            />
+          </div>
         </header>
 
         {view === 'today' && progress.total > 0 && <Progress done={progress.done} total={progress.total} />}
@@ -208,6 +214,19 @@ export default function App({ seed = [], storageKey = 'task-manager:tasks' }) {
           </button>
         )}
       </main>
+
+      <ReminderAlerts
+        alerts={reminders.alerts}
+        onDone={(id) => {
+          dispatch({ type: 'toggle', id })
+          reminders.dismiss(id)
+        }}
+        onSnooze={(id, until) => {
+          dispatch({ type: 'snooze', id, until })
+          reminders.dismiss(id)
+        }}
+        onDismiss={reminders.dismiss}
+      />
 
       {deleted && (
         <div className="toast" role="status">

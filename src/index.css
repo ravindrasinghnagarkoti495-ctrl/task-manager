@@ -1095,6 +1095,240 @@ h1 {
   font-weight: 600;
 }
 
+/* ---------- reminders ---------- */
+
+.header__tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reminder-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.reminder-toggle svg,
+.chip--time svg,
+.alert__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reminder-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+button.reminder-toggle {
+  border-color: var(--sage);
+  color: var(--forest);
+  background: var(--accent-soft);
+}
+
+:root[data-theme='dark'] button.reminder-toggle {
+  color: var(--accent);
+}
+
+button.reminder-toggle:hover {
+  background: var(--pale-sage-deep);
+}
+
+:root[data-theme='dark'] button.reminder-toggle:hover {
+  background: rgba(157, 176, 146, 0.25);
+}
+
+.reminder-toggle--on {
+  color: var(--sage-deep);
+}
+
+:root[data-theme='dark'] .reminder-toggle--on {
+  color: var(--accent);
+}
+
+.reminder-toggle--off {
+  color: var(--high);
+  cursor: help;
+}
+
+.chip--time {
+  text-transform: none;
+}
+
+.chip--time svg {
+  width: 12px;
+  height: 12px;
+}
+
+.chip--empty {
+  border-style: dashed;
+  color: var(--faint);
+}
+
+/* alert cards, top right */
+
+.alerts {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 36px));
+}
+
+.alert {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 16px 16px 16px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background:
+    radial-gradient(300px 120px at 0% 0%, rgba(157, 176, 146, 0.35), transparent 70%),
+    var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+  animation: alert-in 0.45s var(--ease) both;
+}
+
+.alert__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--sage), var(--forest));
+  color: var(--ivory);
+}
+
+.alert__icon svg {
+  width: 20px;
+  height: 20px;
+  transform-origin: 50% 10%;
+  animation: ring 1.6s ease-in-out 3;
+}
+
+.alert__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.alert__label {
+  margin: 0;
+  color: var(--sage-deep);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='dark'] .alert__label {
+  color: var(--accent);
+}
+
+.alert__title {
+  margin: 4px 0 2px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.alert__hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.alert__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.alert__actions button {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.alert__actions button:hover {
+  border-color: var(--sage);
+}
+
+.alert__actions .alert__primary {
+  border-color: transparent;
+  background: var(--forest);
+  color: var(--ivory);
+}
+
+:root[data-theme='dark'] .alert__actions .alert__primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.alert__close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.alert__close:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+
+@keyframes ring {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(14deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-14deg);
+  }
+}
+
 /* ---------- motion ---------- */
 
 @keyframes rise {
@@ -1195,6 +1429,11 @@ h1 {
 
   h1 {
     font-size: 44px;
+  }
+
+  .header__tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 
   .search {

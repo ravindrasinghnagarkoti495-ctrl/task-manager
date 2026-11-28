@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDue } from '../lib/dates'
+import { formatTime } from '../lib/reminders'
+import { BellIcon } from './Reminders'
 
 const PRIORITIES = ['low', 'medium', 'high']
 
@@ -95,6 +97,18 @@ export default function TaskItem({
               onChange={(e) => onUpdate({ due: e.target.value || null })}
             />
           </label>
+          {task.due && !task.done && (
+            <label className={`chip chip--date chip--time ${task.time ? '' : 'chip--empty'}`}>
+              <BellIcon />
+              {task.time ? formatTime(task.time) : 'Add time'}
+              <input
+                type="time"
+                value={task.time ?? ''}
+                aria-label="Reminder time"
+                onChange={(e) => onUpdate({ time: e.target.value || null })}
+              />
+            </label>
+          )}
         </div>
       </div>
 
