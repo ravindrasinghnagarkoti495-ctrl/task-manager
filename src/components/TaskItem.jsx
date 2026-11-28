@@ -41,6 +41,7 @@ export default function TaskItem({
   return (
     <li
       className={classes}
+      data-priority={task.priority}
       draggable={draggable && !editing}
       onDragStart={onDragStart}
       onDragEnter={onDragEnter}
