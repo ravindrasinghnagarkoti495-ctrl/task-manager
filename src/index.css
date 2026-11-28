@@ -481,6 +481,24 @@ button {
   margin: 0;
 }
 
+.credit {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.credit a {
+  color: var(--muted);
+  text-decoration-color: var(--sage);
+  text-underline-offset: 3px;
+}
+
+.credit a:hover {
+  color: var(--text);
+}
+
 /* ---------- header ---------- */
 
 .header {
@@ -1569,6 +1587,7 @@ button.reminder-toggle:hover {
 
   .brand__badge,
   .brand__name,
+  .sidebar__footer .credit,
   .sidebar__footer .shortcuts {
     display: none;
   }

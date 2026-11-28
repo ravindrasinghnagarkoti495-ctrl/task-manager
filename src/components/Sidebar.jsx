@@ -116,6 +116,12 @@ export default function Sidebar({ view, counts, onChange, theme, onToggleTheme, 
               <dd>switch view</dd>
             </div>
           </dl>
+          <p className="credit">
+            Made by{' '}
+            <a href="https://github.com/ravindrasinghnagarkoti495-ctrl" target="_blank" rel="noopener noreferrer">
+              Ravindra Singh Nagarkoti
+            </a>
+          </p>
         </div>
       </div>
     </aside>
