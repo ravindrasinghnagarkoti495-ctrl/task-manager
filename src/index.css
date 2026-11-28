@@ -11,10 +11,10 @@
   --forest-deep: #2b3e31;
 
   --bg: var(--ivory);
-  --surface: rgba(255, 253, 247, 0.78);
+  --surface: rgba(255, 253, 247, 0.72);
   --surface-solid: #fffdf7;
   --surface-hover: #ffffff;
-  --sidebar: rgba(250, 247, 239, 0.65);
+  --sidebar: rgba(250, 247, 239, 0.5);
   --line: rgba(61, 85, 69, 0.11);
   --line-strong: rgba(61, 85, 69, 0.2);
   --text: #223027;
@@ -38,6 +38,13 @@
   --shadow-lg: 0 2px 4px rgba(43, 62, 49, 0.04), 0 24px 48px -20px rgba(43, 62, 49, 0.3);
   --radius: 18px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* background wash: pale sage, sage, muted forest-sage, ivory */
+  --wash-1: rgba(190, 208, 176, 1);
+  --wash-2: rgba(157, 176, 146, 0.75);
+  --wash-3: rgba(96, 126, 103, 0.5);
+  --wash-4: rgba(214, 226, 203, 1);
+  --wash-5: rgba(250, 247, 239, 0.85);
   color-scheme: light;
 }
 
@@ -68,6 +75,12 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px -14px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.2), 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+
+  --wash-1: rgba(77, 104, 84, 0.55);
+  --wash-2: rgba(125, 149, 114, 0.22);
+  --wash-3: rgba(61, 85, 69, 0.6);
+  --wash-4: rgba(43, 62, 49, 0.7);
+  --wash-5: rgba(157, 176, 146, 0.08);
   color-scheme: dark;
 }
 
@@ -85,22 +98,37 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  background:
-    radial-gradient(1100px 700px at -10% -10%, rgba(196, 212, 184, 0.75), transparent 60%),
-    radial-gradient(900px 600px at 110% 0%, rgba(228, 235, 220, 0.9), transparent 55%),
-    radial-gradient(800px 800px at 60% 120%, rgba(212, 223, 203, 0.6), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+html {
+  background: var(--bg);
 }
 
-:root[data-theme='dark'] body {
+/* Soft, slowly drifting wash of the palette behind everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
   background:
-    radial-gradient(1100px 700px at -10% -10%, rgba(61, 85, 69, 0.55), transparent 60%),
-    radial-gradient(900px 600px at 110% 0%, rgba(43, 62, 49, 0.7), transparent 55%),
-    radial-gradient(800px 800px at 60% 120%, rgba(61, 85, 69, 0.35), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+    radial-gradient(45% 40% at 22% 22%, var(--wash-1), transparent 72%),
+    radial-gradient(40% 36% at 82% 24%, var(--wash-2), transparent 72%),
+    radial-gradient(46% 42% at 74% 78%, var(--wash-3), transparent 72%),
+    radial-gradient(44% 40% at 24% 80%, var(--wash-4), transparent 72%),
+    radial-gradient(26% 22% at 52% 46%, var(--wash-5), transparent 72%);
+  filter: blur(30px);
+  animation: drift 40s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-2%, 3%, 0) scale(1.03);
+  }
 }
 
 button,
