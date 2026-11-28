@@ -8,11 +8,11 @@ const ICONS = {
   completed: 'M5 12l4 4L19 6',
 }
 
-// How long the menu waits before closing once the mouse leaves it. Long enough that
-// brushing past the edge doesn't snap it shut, short enough to feel responsive.
-const CLOSE_DELAY = 250
+// A tiny pause before closing so brushing past the edge doesn't snap it shut,
+// short enough that it still feels instant.
+const CLOSE_DELAY = 80
 
-export default function Sidebar({ view, counts, onChange, theme, onToggleTheme }) {
+export default function Sidebar({ view, counts, onChange, theme, onToggleTheme, onOpenChange }) {
   const [open, setOpen] = useState(false)
   const closeTimer = useRef(null)
   const ref = useRef(null)
@@ -28,6 +28,10 @@ export default function Sidebar({ view, counts, onChange, theme, onToggleTheme }
   }
 
   useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  useEffect(() => {
+    onOpenChange?.(open)
+  }, [open, onOpenChange])
 
   // Esc or a tap outside closes it (for keyboard and touch, where there's no hover)
   useEffect(() => {

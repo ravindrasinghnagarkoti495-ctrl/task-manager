@@ -81,6 +81,7 @@ export default function App({ seed = [], storageKey = 'task-manager:tasks' }) {
   const [query, setQuery] = useState('')
   const [deleted, setDeleted] = useState(null)
   const [draggingId, setDraggingId] = useState(null)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [theme, toggleTheme] = useTheme()
   const reminders = useReminders(tasks, dispatch)
   const inputRef = useRef(null)
@@ -144,8 +145,15 @@ export default function App({ seed = [], storageKey = 'task-manager:tasks' }) {
   const completedCount = tasks.filter((t) => t.done).length
 
   return (
-    <div className="app">
-      <Sidebar view={view} counts={counts} onChange={setView} theme={theme} onToggleTheme={toggleTheme} />
+    <div className={`app ${sidebarOpen ? 'app--sidebar-open' : ''}`}>
+      <Sidebar
+        view={view}
+        counts={counts}
+        onChange={setView}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenChange={setSidebarOpen}
+      />
 
       <main className="main">
         <header className="header">
